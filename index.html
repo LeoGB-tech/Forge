@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FORGE">
+<link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22FORGE%20%E2%80%94%20Programme%22%2C%22short_name%22%3A%22FORGE%22%2C%22description%22%3A%22Programme%20d%27entra%C3%AEnement%20personnalis%C3%A9%22%2C%22start_url%22%3A%22%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230a0a0f%22%2C%22theme_color%22%3A%22%230a0a0f%22%2C%22orientation%22%3A%22portrait%22%7D">
+<title>FORGE — Programme</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --accent: #c8ff00;
+    --accent2: #ff6b35;
+    --muted: #3a3a55;
+    --text: #e8e8f0;
+    --text-dim: #7070a0;
+    --radius: 2px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── COUNTDOWN ── */
+  #countdown-view {
+    display: none;
+    min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+    position: relative;
+  }
+  #countdown-view::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 60%, #1a1a2e 0%, #0a0a0f 70%);
+    z-index: -1;
+  }
+  .countdown-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 3rem;
+  }
+  .countdown-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(8rem, 25vw, 18rem);
+    line-height: 0.85;
+    color: var(--accent);
+    text-shadow: 0 0 80px rgba(200,255,0,0.2);
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.85} }
+  .countdown-days-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    margin-top: 0.5rem;
+  }
+  .countdown-subtitle { margin-top:3rem; font-size:.75rem; letter-spacing:.2em; color:var(--text-dim); text-transform:uppercase; }
+  .countdown-date { font-family:'Bebas Neue',sans-serif; font-size:1.4rem; color:var(--text); letter-spacing:.15em; margin-top:.5rem; }
+
+  /* ── TRAINING ── */
+  #training-view { display:none; min-height:100vh; flex-direction:column; }
+
+  header {
+    padding: 1.2rem 1.5rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,15,0.95);
+    backdrop-filter: blur(10px);
+    z-index: 100;
+  }
+  .logo { font-family:'Bebas Neue',sans-serif; font-size:2rem; letter-spacing:.15em; color:var(--accent); }
+  .header-meta { font-size:.65rem; letter-spacing:.2em; color:var(--text-dim); text-transform:uppercase; }
+  .header-day { margin-left:auto; font-family:'Bebas Neue',sans-serif; font-size:1.2rem; color:var(--text-dim); letter-spacing:.1em; }
+
+  .main-content {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 680px;
+    margin: 0 auto;
+    width: 100%;
+    padding-bottom: 6rem;
+  }
+
+  /* ── SÉANCE CARD ── */
+  .seance-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .seance-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .seance-badge {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+  }
+
+  .seance-badge.active-badge { color: var(--accent); }
+  .seance-badge.done-badge { color: var(--muted); }
+
+  .seance-status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: all 0.3s;
+  }
+  .seance-status-dot.active { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .seance-status-dot.done { background: var(--muted); }
+
+  .seance-body {
+    padding: 1.25rem;
+  }
+
+  .seance-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .seance-item-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--text);
+  }
+  .seance-item-lbl {
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-top: 0.2rem;
+  }
+
+  /* ── BOUTONS ── */
+  .btn-validate {
+    width: 100%;
+    padding: 0.9rem;
+    background: var(--accent);
+    color: #0a0a0f;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn-validate:active { transform: scale(0.98); }
+  .btn-validate:hover { opacity: 0.9; }
+
+  .btn-validate.done-btn {
+    background: var(--border);
+    color: var(--muted);
+    cursor: default;
+  }
+
+  /* ── POPUP RELANCER ── */
+  .popup-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .popup-overlay.visible { display: flex; }
+
+  .popup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 4px 4px 0 0;
+    padding: 2rem 1.5rem;
+    width: 100%;
+    max-width: 680px;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+
+  .popup-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .popup-sub {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+  }
+  .popup-sub strong { color: var(--text); }
+
+  .popup-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .btn-yes {
+    padding: 0.9rem;
+    background: var(--accent);
+    color: #0a0a0f;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .btn-yes:hover { opacity: 0.9; }
+
+  .btn-no {
+    padding: 0.9rem;
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .btn-no:hover { border-color: var(--muted); }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1rem 0.75rem;
+    text-align: center;
+    border-radius: var(--radius);
+  }
+  .stat-val { font-family:'Bebas Neue',sans-serif; font-size:2rem; color:var(--accent); line-height:1; }
+  .stat-unit { font-size:.6rem; color:var(--text-dim); letter-spacing:.15em; text-transform:uppercase; margin-top:.3rem; }
+
+  /* ── PROGRESS ── */
+  .progress-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius);
+  }
+  .progress-header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:.75rem; }
+  .progress-label { font-size:.6rem; letter-spacing:.2em; text-transform:uppercase; color:var(--text-dim); }
+  .progress-pct { font-family:'Bebas Neue',sans-serif; font-size:1.2rem; color:var(--accent); }
+  .progress-bar { height:3px; background:var(--border); border-radius:2px; overflow:hidden; }
+  .progress-fill { height:100%; background:var(--accent); border-radius:2px; transition:width 1s ease; }
+
+  /* ── VELO ── */
+  .velo-indicator {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .velo-icon { font-size:1.5rem; opacity:.8; }
+  .velo-text { font-size:.7rem; color:var(--text-dim); line-height:1.5; }
+  .velo-text strong { color:#64c8ff; }
+
+  /* ── TIMELINE ── */
+  .section-title {
+    font-size:.6rem; letter-spacing:.3em; color:var(--text-dim); text-transform:uppercase;
+    padding-bottom:.75rem; border-bottom:1px solid var(--border); margin-bottom:.75rem;
+  }
+  .timeline { display:flex; flex-direction:column; }
+  .time-block { display:grid; grid-template-columns:4.5rem 1fr; position:relative; }
+  .time-col { display:flex; flex-direction:column; align-items:center; padding-top:.2rem; }
+  .time-label { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; color:var(--text-dim); letter-spacing:.05em; line-height:1; }
+  .time-line { width:1px; flex:1; min-height:1.5rem; background:var(--border); margin-top:.4rem; }
+  .time-dot { width:6px; height:6px; border-radius:50%; background:var(--muted); margin-top:.35rem; flex-shrink:0; }
+  .time-block.active .time-dot { background:var(--accent); box-shadow:0 0 8px var(--accent); }
+  .time-block.active .time-label { color:var(--accent); }
+  .time-block.sport .time-dot { background:var(--accent2); }
+  .time-block.sport .time-label { color:var(--accent2); }
+  .block-content { padding:.2rem 0 1.4rem 1rem; }
+  .block-name { font-size:.85rem; font-weight:500; color:var(--text); letter-spacing:.05em; margin-bottom:.35rem; }
+  .block-detail { font-size:.7rem; color:var(--text-dim); line-height:1.6; }
+  .tag { display:inline-block; font-size:.6rem; letter-spacing:.1em; text-transform:uppercase; padding:.2rem .5rem; border-radius:1px; margin-right:.3rem; margin-bottom:.3rem; }
+  .tag-run { background:rgba(255,107,53,.15); color:var(--accent2); border:1px solid rgba(255,107,53,.3); }
+  .tag-muscle { background:rgba(200,255,0,.1); color:var(--accent); border:1px solid rgba(200,255,0,.25); }
+  .tag-velo { background:rgba(100,200,255,.1); color:#64c8ff; border:1px solid rgba(100,200,255,.25); }
+  .tag-repas { background:rgba(255,200,100,.1); color:#ffc864; border:1px solid rgba(255,200,100,.25); }
+  .tag-repos { background:rgba(100,100,160,.15); color:var(--text-dim); border:1px solid var(--border); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  .fade-up { animation:fadeUp .5s ease forwards; opacity:0; }
+  .fade-up:nth-child(1){animation-delay:.05s}
+  .fade-up:nth-child(2){animation-delay:.1s}
+  .fade-up:nth-child(3){animation-delay:.15s}
+  .fade-up:nth-child(4){animation-delay:.2s}
+  .fade-up:nth-child(5){animation-delay:.25s}
+  .fade-up:nth-child(6){animation-delay:.3s}
+
+  footer { padding:1.5rem; text-align:center; font-size:.6rem; letter-spacing:.15em; color:var(--muted); text-transform:uppercase; border-top:1px solid var(--border); margin-top:auto; }
+</style>
+</head>
+<body>
+
+<!-- COUNTDOWN -->
+<div id="countdown-view">
+  <div class="countdown-label">Programme FORGE — Début dans</div>
+  <div class="countdown-number" id="cd-number">—</div>
+  <div class="countdown-days-label">JOURS</div>
+  <div class="countdown-subtitle">Lancement le</div>
+  <div class="countdown-date">23 JUIN 2026</div>
+</div>
+
+<!-- TRAINING -->
+<div id="training-view">
+  <header>
+    <div class="logo">FORGE</div>
+    <div class="header-meta" id="header-date">—</div>
+    <div class="header-day" id="header-day">J —</div>
+  </header>
+
+  <div class="main-content">
+
+    <div class="progress-wrap fade-up">
+      <div class="progress-header">
+        <span class="progress-label">Progression du programme</span>
+        <span class="progress-pct" id="prog-pct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="stats-row fade-up" id="stats-row"></div>
+
+    <div class="velo-indicator fade-up" id="velo-block"></div>
+
+    <!-- SÉANCES MUSCULATION -->
+    <div class="fade-up" id="seances-container"></div>
+
+    <!-- TIMELINE -->
+    <div class="fade-up">
+      <div class="section-title">Horaires du jour</div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+
+  </div>
+
+  <footer>Programme du 23 juin → 1er septembre 2026</footer>
+</div>
+
+<!-- POPUP RELANCER -->
+<div class="popup-overlay" id="popup">
+  <div class="popup-card">
+    <div class="popup-title">Relancer une séance ?</div>
+    <div class="popup-sub" id="popup-sub">—</div>
+    <div class="popup-actions">
+      <button class="btn-yes" onclick="acceptNewSession()">Oui, c'est parti</button>
+      <button class="btn-no" onclick="closePopup()">Non, pour aujourd'hui</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────
+const START = new Date('2026-06-23');
+const END   = new Date('2026-09-01');
+const TODAY = new Date();
+TODAY.setHours(0,0,0,0);
+const TOTAL_DAYS = Math.round((END - START) / 86400000);
+const DATE_KEY = TODAY.toISOString().slice(0,10); // "2026-06-23"
+
+// ─── STATE (localStorage) ─────────────────────────────────────────
+// state = { date: "2026-06-23", sessionsCompleted: 0, extraSessions: 0 }
+// sessionsCompleted : nombre de séances validées aujourd'hui
+// extraSessions     : séances bonus relancées et validées
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('forge_state');
+    if (!raw) return freshState();
+    const s = JSON.parse(raw);
+    // Nouveau jour → reset
+    if (s.date !== DATE_KEY) return freshState();
+    return s;
+  } catch(e) { return freshState(); }
+}
+
+function freshState() {
+  return { date: DATE_KEY, sessionsCompleted: 0, extraSessions: 0 };
+}
+
+function saveState(s) {
+  localStorage.setItem('forge_state', JSON.stringify(s));
+}
+
+let STATE = loadState();
+
+// ─── CALCULS ──────────────────────────────────────────────────────
+function getDayNum() {
+  return Math.round((TODAY - START) / 86400000);
+}
+
+// Les stats d'une séance donnée (numéro global de séance depuis le début)
+function getStatsForSession(sessionNum) {
+  const pompes    = 13 + sessionNum * 2;
+  const gainage   = 60 + sessionNum * 10;
+  const tractions = 2  + sessionNum * 1;
+  return { pompes, gainage, tractions };
+}
+
+// Numéro de la première séance du jour
+function baseDaySession() {
+  return getDayNum() * 2; // 2 séances/jour de base
+}
+
+function formatGainage(s) {
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return r === 0 ? `${m} min` : `${m}min ${r}s`;
+}
+
+function isVeloDay() { return TODAY.getDay() === 3; }
+
+// ─── RENDU SÉANCES ────────────────────────────────────────────────
+function renderSeances() {
+  const container = document.getElementById('seances-container');
+
+  // Séances de base du jour (2) + séances bonus relancées
+  const totalSlots = 2 + STATE.extraSessions;
+  let html = '<div class="section-title" style="margin-bottom:.75rem">Séances musculation</div>';
+
+  for (let i = 0; i < totalSlots; i++) {
+    const sessionNum = baseDaySession() + i;
+    const stats = getStatsForSession(sessionNum);
+    const isDone = i < STATE.sessionsCompleted;
+    const isCurrent = i === STATE.sessionsCompleted;
+
+    html += `
+      <div class="seance-card" style="margin-bottom:.75rem" id="seance-card-${i}">
+        <div class="seance-header">
+          <span class="seance-badge ${isDone ? 'done-badge' : isCurrent ? 'active-badge' : ''}">
+            Séance ${i + 1}${i >= 2 ? ' — Bonus' : ''}
+          </span>
+          <div class="seance-status-dot ${isDone ? 'done' : isCurrent ? 'active' : ''}"></div>
+        </div>
+        <div class="seance-body">
+          <div class="seance-grid">
+            <div>
+              <div class="seance-item-val">${stats.pompes}</div>
+              <div class="seance-item-lbl">Pompes</div>
+            </div>
+            <div>
+              <div class="seance-item-val">${stats.tractions}</div>
+              <div class="seance-item-lbl">Tractions</div>
+            </div>
+            <div>
+              <div class="seance-item-val">${formatGainage(stats.gainage)}</div>
+              <div class="seance-item-lbl">Gainage</div>
+            </div>
+            <div>
+              <div class="seance-item-val">~25 min</div>
+              <div class="seance-item-lbl">Durée</div>
+            </div>
+          </div>
+          ${isCurrent ? `
+            <button class="btn-validate" onclick="validateSession(${i})">
+              ✓ Valider cette séance
+            </button>
+          ` : isDone ? `
+            <button class="btn-validate done-btn" disabled>
+              ✓ Séance terminée
+            </button>
+          ` : `
+            <button class="btn-validate done-btn" disabled style="opacity:.3">
+              En attente
+            </button>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  container.innerHTML = html;
+}
+
+// ─── VALIDER UNE SÉANCE ───────────────────────────────────────────
+function validateSession(index) {
+  STATE.sessionsCompleted = index + 1;
+  saveState(STATE);
+  renderSeances();
+
+  // Après validation, proposer d'en relancer une
+  const nextSessionNum = baseDaySession() + STATE.sessionsCompleted;
+  const nextStats = getStatsForSession(nextSessionNum);
+
+  document.getElementById('popup-sub').innerHTML =
+    `Prochaine séance : <strong>${nextStats.pompes} pompes</strong> · <strong>${nextStats.tractions} tractions</strong> · <strong>${formatGainage(nextStats.gainage)}</strong> de gainage.<br><br>Tu te sens d'en faire une de plus ?`;
+
+  document.getElementById('popup').classList.add('visible');
+}
+
+function acceptNewSession() {
+  STATE.extraSessions += 1;
+  saveState(STATE);
+  closePopup();
+  renderSeances();
+  // Scroll vers la nouvelle séance
+  setTimeout(() => {
+    const newCard = document.getElementById(`seance-card-${STATE.sessionsCompleted}`);
+    if (newCard) newCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 100);
+}
+
+function closePopup() {
+  document.getElementById('popup').classList.remove('visible');
+}
+
+// ─── RENDER PRINCIPAL ─────────────────────────────────────────────
+function renderTraining() {
+  const day  = getDayNum();
+  const pct  = Math.min(100, Math.round((day / TOTAL_DAYS) * 100));
+  const velo = isVeloDay();
+
+  document.getElementById('training-view').style.display = 'flex';
+
+  const opts = { weekday:'long', day:'numeric', month:'long' };
+  document.getElementById('header-date').textContent = TODAY.toLocaleDateString('fr-FR', opts);
+  document.getElementById('header-day').textContent  = `J+${day}`;
+  document.getElementById('prog-pct').textContent    = `${pct}%`;
+  document.getElementById('prog-fill').style.width   = `${pct}%`;
+
+  // Stats globaux du jour (séance 1 du jour)
+  const s1 = getStatsForSession(baseDaySession());
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-val">${s1.pompes}</div>
+      <div class="stat-unit">Pompes S1</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val">${formatGainage(s1.gainage)}</div>
+      <div class="stat-unit">Gainage S1</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val">${s1.tractions}</div>
+      <div class="stat-unit">Tractions S1</div>
+    </div>
+  `;
+
+  // Vélo
+  const veloBlock = document.getElementById('velo-block');
+  if (velo) {
+    veloBlock.innerHTML = `<div class="velo-icon">🚴</div><div class="velo-text"><strong>Jour vélo</strong><br>Séance forêt · 2 heures · effort modéré</div>`;
+  } else {
+    const nextWed = new Date(TODAY);
+    while (nextWed.getDay() !== 3) nextWed.setDate(nextWed.getDate() + 1);
+    const d = Math.round((nextWed - TODAY) / 86400000);
+    veloBlock.innerHTML = `<div class="velo-icon">🚴</div><div class="velo-text">Prochain vélo dans <strong>${d} jour${d>1?'s':''}</strong> · mercredi · 2h forêt</div>`;
+  }
+
+  // Séances
+  renderSeances();
+
+  // Timeline
+  const nowH = new Date().getHours() * 100 + new Date().getMinutes();
+  const blocks = [
+    { time:'07:00', name:'Réveil & hydratation',   type:'repos',  tags:['repos'], detail:'2 grands verres d\'eau · 5 minutes de préparation mentale' },
+    { time:'07:30', name:'Séance 1 — Musculation', type:'sport',  tags:['muscle'],detail:'Voir carte séance ci-dessus' },
+    { time:'08:30', name:'Petit-déjeuner',         type:'repas',  tags:['repas'], detail:'Protéines + glucides complexes · repas complet après l\'effort' },
+    { time:'10:00', name:'Course à pied — 10 km',  type:'sport',  tags:['run'],   detail:'Allure libre · objectif cross college · ~55 min' },
+    { time:'12:30', name:'Déjeuner',               type:'repas',  tags:['repas'], detail:'Protéines · légumes · féculents' },
+    ...(velo ? [{ time:'14:00', name:'Vélo en forêt', type:'sport', tags:['velo'], detail:'2 heures · terrain forêt · effort modéré' }] : []),
+    { time:'16:00', name:'Séance 2 — Musculation', type:'sport',  tags:['muscle'],detail:'Voir carte séance ci-dessus' },
+    { time:'19:30', name:'Dîner',                  type:'repas',  tags:['repas'], detail:'Légumes · protéines · repas léger mais suffisant' },
+    { time:'22:00', name:'Préparation sommeil',    type:'repos',  tags:['repos'], detail:'Étirements · écrans réduits · sommeil cible 21h–23h' },
+  ];
+
+  document.getElementById('timeline').innerHTML = blocks.map(b => {
+    const [hh,mm] = b.time.split(':').map(Number);
+    const isActive = Math.abs(hh*100+mm - nowH) < 90;
+    const tags = b.tags.map(t=>`<span class="tag tag-${t}">${t}</span>`).join('');
+    return `
+      <div class="time-block ${isActive?'active':''} ${b.type==='sport'?'sport':''}">
+        <div class="time-col">
+          <div class="time-dot"></div>
+          <div class="time-label">${b.time}</div>
+          <div class="time-line"></div>
+        </div>
+        <div class="block-content">
+          <div class="block-name">${b.name}</div>
+          <div>${tags}</div>
+          <div class="block-detail" style="margin-top:.4rem">${b.detail}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────
+function init() {
+  const now = new Date(); now.setHours(0,0,0,0);
+  if (now < START) {
+    const diff = Math.round((START - now) / 86400000);
+    document.getElementById('cd-number').textContent = diff;
+    document.getElementById('countdown-view').style.display = 'flex';
+  } else if (now <= END) {
+    renderTraining();
+  } else {
+    document.getElementById('training-view').style.display = 'flex';
+    document.getElementById('header-date').textContent = 'Programme terminé';
+    document.getElementById('header-day').textContent  = 'FIN';
+    document.getElementById('prog-pct').textContent    = '100%';
+    document.getElementById('prog-fill').style.width   = '100%';
+  }
+}
+
+init();
+</script>
+</body>
+</html>
